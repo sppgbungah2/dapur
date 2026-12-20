@@ -146,7 +146,7 @@ export async function generateInitialDocsAsync(
           receiverName: details.recipient,
           status: 'Aktif',
           orlepJam: details.time,
-          orlepPanelis: 'Panelis Organoleptik',
+          orlepPanelis: details.recipient || 'Panelis Organoleptik',
           orlepDesa: sch,
           orlepMenu: menuStr,
           orlepKritik: 'Suhu hangat terjaga prima, rasa gurih seimbang, hidangan segar layak konsumsi.',

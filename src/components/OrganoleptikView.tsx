@@ -20,6 +20,27 @@ interface OrganoleptikViewProps {
   onSelectDate?: (date: string) => void;
 }
 
+export function resolveOrganoleptikPicName(
+  doc: { orlepPanelis?: string; orlepDesa?: string; receiverName?: string } | null | undefined
+): string {
+  const rawPanelis = String(doc?.orlepPanelis ?? '').trim();
+  if (rawPanelis && rawPanelis.toLowerCase() !== 'panelis organoleptik') {
+    return rawPanelis;
+  }
+
+  const picFromLocation = getRecipientName(doc?.orlepDesa || '').trim();
+  if (picFromLocation && picFromLocation !== 'Staf Lembaga') {
+    return picFromLocation;
+  }
+
+  const receiver = String(doc?.receiverName ?? '').trim();
+  if (receiver && receiver.toLowerCase() !== 'panelis organoleptik') {
+    return receiver;
+  }
+
+  return rawPanelis || picFromLocation || 'Panelis Organoleptik';
+}
+
 export default function OrganoleptikView({
   shippingDocs,
   setShippingDocs,
@@ -168,7 +189,7 @@ export default function OrganoleptikView({
       receiverName: getRecipientName(recipient),
       status: 'Aktif',
       orlepJam: getDefaultReceiptTime(recipient),
-      orlepPanelis: 'Panelis Organoleptik',
+      orlepPanelis: getRecipientName(recipient) || 'Panelis Organoleptik',
       orlepDesa: recipient,
       orlepMenu: menuStr,
       orlepKritik: 'Suhu hangat terjaga prima, rasa gurih seimbang, melon segar layak konsumsi.',
@@ -244,7 +265,10 @@ export default function OrganoleptikView({
 
       if (!confirmAutoSign) return;
 
-      sigOrlep = createDefaultDigitalSignature(activeDoc.orlepPetugas || loggedInUser?.fullName || 'Panelis Qomaruddin', 'PANELIS CHECKER SENSORIK');
+      sigOrlep = createDefaultDigitalSignature(
+        activeDoc.orlepPetugas || resolveOrganoleptikPicName(activeDoc) || loggedInUser?.fullName || 'Panelis Qomaruddin',
+        'PANELIS CHECKER SENSORIK'
+      );
     } else {
       if (!confirm('Apakah Anda yakin ingin mengunci lembar uji organoleptik ini secara permanen? Setelah dikunci, data rekap tidak dapat diubah lagi.')) {
         return;
@@ -479,11 +503,16 @@ export default function OrganoleptikView({
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold text-neutral-450 uppercase w-36 shrink-0">Nama Panelis Checker:</span>
                 {isLocked ? (
-                  <span className="text-xs font-extrabold text-neutral-850">{activeDoc.orlepPanelis}</span>
+                  <span className="text-xs font-extrabold text-neutral-850">{resolveOrganoleptikPicName(activeDoc)}</span>
                 ) : (
                   <input
                     type="text"
-                    value={activeDoc.orlepPanelis || ''}
+                    value={
+                      activeDoc.orlepPanelis === undefined ||
+                      activeDoc.orlepPanelis.trim().toLowerCase() === 'panelis organoleptik'
+                        ? resolveOrganoleptikPicName(activeDoc)
+                        : activeDoc.orlepPanelis
+                    }
                     onChange={(e) => handleFieldChange('orlepPanelis', e.target.value)}
                     className="text-xs font-bold text-neutral-850 border-b border-dashed border-neutral-300 focus:border-emerald-600 focus:outline-hidden w-full px-1"
                   />
@@ -692,7 +721,7 @@ export default function OrganoleptikView({
                     onClick={() => setActiveSigRequest({
                       targetField: 'orlepSignature',
                       title: 'Tanda Tangan Penguji / Panelis',
-                      suggestedName: activeDoc.orlepPanelis
+                      suggestedName: resolveOrganoleptikPicName(activeDoc)
                     })}
                     className="text-[10px] font-bold text-emerald-800 hover:text-emerald-950 flex flex-col items-center gap-1.5 cursor-pointer hover:scale-105 transition-transform"
                   >
@@ -703,7 +732,7 @@ export default function OrganoleptikView({
               </div>
 
               <div className="border-b border-neutral-900 w-44 font-bold text-neutral-900 uppercase text-center">
-                {activeDoc.orlepPanelis}
+                {resolveOrganoleptikPicName(activeDoc)}
               </div>
             </div>
           </div>
@@ -1124,7 +1153,7 @@ export default function OrganoleptikView({
                             </span>
                             <span className="text-[9px] text-neutral-400 font-mono block uppercase tracking-wider">PANELIS PENGUJI</span>
                             <h4 className="font-bold text-sm text-neutral-800 group-hover:text-emerald-800 transition-colors">
-                              {doc.orlepPanelis || 'Panelis Organoleptik'}
+                              {resolveOrganoleptikPicName(doc)}
                             </h4>
                           </div>
                           
